@@ -2,12 +2,10 @@ import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { RestaurantsController } from './restaurants/restaurants.controller.js';
 import { RestaurantsModule } from './restaurants/restaurants.module.js';
 import { DishesModule } from './dishes/dishes.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
-import { RestaurantsService } from './restaurants/restaurants.service.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 

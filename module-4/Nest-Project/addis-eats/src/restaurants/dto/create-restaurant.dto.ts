@@ -1,27 +1,15 @@
-import {
-    IsBoolean,
-    isBoolean,
-    IsIn,
-    isIn,
-    IsOptional,
-    IsString,
-    isString,
-    Length
-} from "class-validator"
-import { AREAS, type Area } from "../restaurants.types.js"
+import { IsBoolean, IsIn, IsOptional, IsString, Length } from 'class-validator';
+import { AREAS, type Area } from '../restaurants.types.js';
 
-export class createRestaurantDto {
+export class CreateRestaurantDto {
+  @IsString()
+  @Length(2, 80)
+  name!: string;
 
-    @IsString()
-    @Length(2, 80)
-    name!: string;
+  @IsIn(AREAS)
+  area!: Area;
 
-    @IsIn(AREAS)
-    area!: Area;
-
-    @IsBoolean()
-    @IsOptional()
-    isOpen?: boolean;
+  @IsBoolean()
+  @IsOptional()
+  isOpen?: boolean;
 }
-
-

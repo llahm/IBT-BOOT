@@ -1,0 +1,151 @@
+@host = http://localhost:3000/api
+
+### ===================================================================
+### Restaurants — Checkpoints 1, 2 & 3
+### ===================================================================
+
+### List every restaurant (Page<Restaurant>)
+GET {{host}}/restaurants
+
+### Only open restaurants (static route above :id -> 3 records)
+GET {{host}}/restaurants/open
+
+### Filter by delivery area (2 Bole restaurants)
+GET {{host}}/restaurants?area=Bole
+
+### Filter by open status (3 open restaurants)
+GET {{host}}/restaurants?isOpen=true
+
+### Filter by closed status (1 closed restaurant)
+GET {{host}}/restaurants?isOpen=false
+
+### Pagination — first 2 items, total still 4
+GET {{host}}/restaurants?limit=2
+
+### Pagination — next 2 items, total still 4
+GET {{host}}/restaurants?limit=2&offset=2
+
+### Invalid limit — 400 over @Max(50)
+GET {{host}}/restaurants?limit=999
+
+### Invalid area — 400 not in AREAS
+GET {{host}}/restaurants?area=Adama
+
+### One restaurant (bare Restaurant object)
+GET {{host}}/restaurants/1
+
+### Restaurant that does not exist (404)
+GET {{host}}/restaurants/99
+
+### Create one restaurant (201, assigns next id instead of overwriting)
+POST {{host}}/restaurants
+Content-Type: application/json
+
+{
+  "name": "Sishu",
+  "area": "Kazanchis"
+}
+
+### ===================================================================
+### Sub-Resources & Dishes (with paging and price range filter)
+### ===================================================================
+
+### Dishes of Yod Abyssinia (Page<Dish>)
+GET {{host}}/restaurants/1/dishes
+
+### Dishes of non-existent restaurant (404, not [])
+GET {{host}}/restaurants/99/dishes
+
+### Single dish belonging to restaurant 1 (both ids valid)
+GET {{host}}/restaurants/1/dishes/7
+
+### Wrong parent/dish pair (404)
+GET {{host}}/restaurants/1/dishes/3
+
+### List all dishes paged
+GET {{host}}/dishes?limit=5&offset=0
+
+### Filter dishes with both price bounds (25,000 - 65,000 santim)
+GET {{host}}/dishes?minPriceSantim=25000&maxPriceSantim=65000
+
+### Filter dishes with lower bound only (>= 50,000 santim)
+GET {{host}}/dishes?minPriceSantim=50000
+
+### Filter dishes with upper bound only (<= 30,000 santim)
+GET {{host}}/dishes?maxPriceSantim=30000
+
+### Single dish
+GET {{host}}/dishes/1
+
+### ===================================================================
+### Orders — 12+ calls covering D56 Mini-Project & Stretch Goal
+### ===================================================================
+
+### 1. List all orders (Page<Order>, total: 14)
+GET {{host}}/orders
+
+### 2. Static route — only PENDING orders (above :id)
+GET {{host}}/orders/pending
+
+### 3. Filter orders by status
+GET {{host}}/orders?status=DELIVERED
+
+### 4. Filter orders by area
+GET {{host}}/orders?area=Bole
+
+### 5. Page 1 of orders (5 items, total: 14)
+GET {{host}}/orders?limit=5&offset=0
+
+### 6. Page 2 of orders (next 5 items, total: 14)
+GET {{host}}/orders?limit=5&offset=5
+
+### 7. Invalid limit — 400 over @Max(50)
+GET {{host}}/orders?limit=999
+
+### 8. Stretch goal — sort descending by totalSantim
+GET {{host}}/orders?sort=-totalSantim
+
+### 9. Invalid sort field — 400
+GET {{host}}/orders?sort=-bogus
+
+### 10. Orders for one restaurant (parent validated first)
+GET {{host}}/restaurants/1/orders
+
+### 11. Orders for non-existent restaurant (404, not [])
+GET {{host}}/restaurants/99/orders
+
+### 12. Single order (bare Order object)
+GET {{host}}/orders/1
+
+### 13. Place a new order (201, Cache-Control: no-store)
+POST {{host}}/orders
+Content-Type: application/json
+
+{
+  "customer": "Mekdes Abebe",
+  "area": "Megenagna",
+  "restaurantId": 1,
+  "totalSantim": 65000
+}
+
+### 14. Update order status (200)
+PATCH {{host}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "PREPARING"
+}
+
+### 15. Reject invalid order status (400)
+PATCH {{host}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "COOKED"
+}
+
+### 16. Cancel an order (204, empty body)
+DELETE {{host}}/orders/14
+
+### 17. Cancel a non-existent order (404)
+DELETE {{host}}/orders/999
