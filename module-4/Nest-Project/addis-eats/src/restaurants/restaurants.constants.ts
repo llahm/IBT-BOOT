@@ -1,0 +1,3 @@
+
+export const RESTAURANT_REPOSITORY = Symbol("RESTAURANT_REPOSITORY");
+
