@@ -1,3 +1,73 @@
+## API Response Shape Contract (Day 56)
+
+Every endpoint in Addis Eats follows one consistent JSON shape:
+
+- **Collections (`GET` lists & sub-resource lists)** are wrapped in `Page<T>`:
+  ```json
+  {
+    "items": [],
+    "total": 0,
+    "limit": 20,
+    "offset": 0
+  }
+  ```
+- **Single members** (`GET /:id`, `POST`, `PATCH`) return the resource object directly (no `{ data: ... }` wrapper).
+- **Deletes** (`DELETE /api/orders/:id`) return `204 No Content` with an empty body.
+- **Errors** use Nest's standard shape `{ statusCode, message, error }`:
+  ```json
+  {
+    "statusCode": 404,
+    "message": "Restaurant 99 not found",
+    "error": "Not Found"
+  }
+  ```
+- **Sorting (Orders stretch goal)**: `GET /api/orders?sort=-totalSantim` uses a leading `-` for descending order. The wire format is parsed into `{ field, direction }` inside `FindOrdersQuery` via `@Transform` + `@IsSortSpec` so `OrdersService` never inspects `'-'`.
+- **Caching headers**: Public catalog endpoints (`restaurants`, `dishes`) send `Cache-Control: public, max-age=60`. Mutable/personal endpoints (`orders`, `/restaurants/:id/orders`, and writes) send `Cache-Control: no-store`.
+
+## Day 56 Route Table & Startup Log Check
+
+| Verb | Path | Returns | Startup Log Match |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api` | `"Hello World!"` | Yes (`AppController`) |
+| `GET` | `/api/restaurants` | `Page<Restaurant>` | Yes |
+| `GET` | `/api/restaurants/open` | `Page<Restaurant>` | Yes (above `:id`) |
+| `GET` | `/api/restaurants/:id` | `Restaurant` or `404` | Yes |
+| `GET` | `/api/restaurants/:id/dishes` | `Page<Dish>` or `404` | Yes |
+| `GET` | `/api/restaurants/:id/dishes/:dishId` | `Dish` or `404` | Yes |
+| `GET` | `/api/restaurants/:id/orders` | `Page<Order>` or `404` | Yes |
+| `POST` | `/api/restaurants` | `Restaurant` (`201`) | Yes |
+| `GET` | `/api/dishes` | `Page<Dish>` | Yes |
+| `GET` | `/api/dishes/:id` | `Dish` or `404` | Yes |
+| `GET` | `/api/orders` | `Page<Order>` | Yes |
+| `GET` | `/api/orders/pending` | `Page<Order>` | Yes (above `:id`) |
+| `GET` | `/api/orders/:id` | `Order` or `404` | Yes |
+| `POST` | `/api/orders` | `Order` (`201`) | Yes |
+| `PATCH` | `/api/orders/:id/status` | `Order` or `404` | Yes |
+| `DELETE` | `/api/orders/:id` | Empty body (`204`) or `404` | Yes |
+
+**Comparison result**: All 16 routes declared in `AppController`, `RestaurantsController`, `DishesController`, and `OrdersController` match the Nest startup `RouterExplorer` log in order, with zero differences and no shadowed static routes.
+
+## Route-Order Shadowing Note (Exercise 2)
+
+When a non-numeric path segment reaches a `@Get(':id')` handler protected by `ParseIntPipe` (for example, when `@Get('open')` is declared below `@Get(':id')` — or when requesting `/api/restaurants/abc`), Nest responds with:
+
+```json
+{"message":"Validation failed (numeric string is expected)","error":"Bad Request","statusCode":400}
+```
+
+This message is misleading because it blames input validation (`ParseIntPipe`) instead of route ordering, even though the caller requested a literal route name (`open`). Because Nest matches routes top-to-bottom in declaration order, `:id` swallowed the request before the static route could ever be considered.
+
+## Pagination Parameter Comparison (Exercise 5)
+
+| Concern | Addis Eats (offset paging) | Stripe API (cursor paging) |
+| :--- | :--- | :--- |
+| Page size | `limit` (default `20`, max `50`) | `limit` (default `10`, max `100`) |
+| Position | `offset` (default `0`) | `starting_after` / `ending_before` (object ID cursor) |
+| Envelope | `{ items, total, limit, offset }` | `{ object: "list", data, has_more, url }` |
+| Trade-off | Simple for small tables and direct page jumps, returns exact `total` | Stable under concurrent inserts/deletes and scales without scanning skipped rows, but omits total count |
+
+---
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>

@@ -1,0 +1,32 @@
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { parseBooleanQuery } from '../../common/query.js';
+import { AREAS, type Area } from '../restaurants.types.js';
+
+export class FindRestaurantsQuery {
+  @IsOptional()
+  @IsIn(AREAS)
+  area?: Area;
+
+  @IsOptional()
+  @Transform(({ value }) => parseBooleanQuery(value))
+  @IsBoolean()
+  isOpen?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit: number = 20;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset: number = 0;
+
+  @IsOptional()
+  @IsIn(['name', 'area'])
+  sort: 'name' | 'area' = 'name';
+}
